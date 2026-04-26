@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Icon
@@ -290,6 +291,8 @@ fun EpisodeItem(
         DateTimeFormatter.formatPublishDate(episode.publishDate)
     }
 
+    val isCompleted = playbackPosition?.completedAt != null
+
     fun formatMillis(millis: Long): String {
         val totalSeconds = millis / 1000
         val hours = totalSeconds / 3600
@@ -344,6 +347,16 @@ fun EpisodeItem(
                             modifier = Modifier.size(20.dp)
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                if (isCompleted && !isCurrentlyPlaying) {
+                    Icon(
+                        imageVector = Icons.Outlined.Check,
+                        contentDescription = "Completed",
+                        modifier = Modifier.size(20.dp)
+                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -430,7 +443,7 @@ fun EpisodeItem(
                         Text(
                             text = episode.title,
                             fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = if (isCompleted && !isCurrentlyPlaying) FontWeight.Medium else FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
