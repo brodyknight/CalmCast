@@ -404,6 +404,21 @@ class PodcastViewModel(
         override fun onPlaybackStateChanged(playbackState: Int) {
             _isPlayerReady.value = playbackState == Player.STATE_READY
             _isBuffering.value = playbackState == Player.STATE_BUFFERING
+            if (playbackState == Player.STATE_ENDED) {
+                val finishedId = currentEpisode.value?.id
+                if (finishedId != null) {
+                    viewModelScope.launch {
+                        repository.markCompleted(finishedId)
+                        val updated = repository.getPlaybackPosition(finishedId)
+                        if (updated != null) {
+                            _playbackPositions.value = _playbackPositions.value + (finishedId to updated)
+                        }
+                    }
+                    viewModelScope.launch(Dispatchers.IO) {
+                        nowPlayingStorage.clear()
+                    }
+                }
+            }
             if (playbackState == Player.STATE_ENDED && settingsManager.isAutoPlayNextEpisodeEnabledSync()) {
                 var handled = false
                 when (lastAutoplayContext) {
@@ -623,7 +638,8 @@ class PodcastViewModel(
                         val updatedPosition = PlaybackPosition(
                             episodeId = episodeId,
                             position = position,
-                            lastPlayed = currentTime
+                            lastPlayed = currentTime,
+                            completedAt = _playbackPositions.value[episodeId]?.completedAt
                         )
                         _playbackPositions.value = _playbackPositions.value + (episodeId to updatedPosition)
 
@@ -948,12 +964,17 @@ class PodcastViewModel(
 
             var lastPosition = 0L
             if (!restart) {
-                lastPosition = repository.getPlaybackPosition(episode.id)?.position ?: 0L
-                val durationInSeconds = DateTimeFormatter.parseDuration(episode.duration)
-                if (durationInSeconds != null && lastPosition > 0) {
-                    val durationInMilliseconds = durationInSeconds * 1000
-                    if (lastPosition.toDouble() / durationInMilliseconds > 0.99) {
-                        lastPosition = 0L
+                val saved = repository.getPlaybackPosition(episode.id)
+                if (saved?.completedAt != null) {
+                    lastPosition = 0L
+                } else if (saved != null) {
+                    lastPosition = saved.position
+                    // Fallback for rows from before completedAt existed
+                    val durationInSeconds = DateTimeFormatter.parseDuration(episode.duration)
+                    if (durationInSeconds != null && lastPosition > 0) {
+                        if (lastPosition.toDouble() / (durationInSeconds * 1000) > 0.99) {
+                            lastPosition = 0L
+                        }
                     }
                 }
             }
