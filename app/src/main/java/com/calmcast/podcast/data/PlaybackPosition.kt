@@ -8,5 +8,6 @@ data class PlaybackPosition(
     @PrimaryKey
     val episodeId: String,
     val position: Long,
-    val lastPlayed: Long
+    val lastPlayed: Long,
+    val completedAt: Long?
 )

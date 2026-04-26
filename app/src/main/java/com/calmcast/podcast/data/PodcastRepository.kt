@@ -133,8 +133,23 @@ class PodcastRepository(
 
     suspend fun savePlaybackPosition(episodeId: String, position: Long) {
         val dao = playbackPositionDao ?: return
-        val playbackPosition = PlaybackPosition(episodeId, position, System.currentTimeMillis())
+        val playbackPosition = PlaybackPosition(
+            episodeId = episodeId,
+            position = position,
+            lastPlayed = System.currentTimeMillis(),
+            completedAt = null)
         dao.insert(playbackPosition)
+    }
+
+    suspend fun markCompleted(episodeId: String) {
+        val dao = playbackPositionDao ?: return
+        val existing = dao.getPlaybackPosition(episodeId)
+        dao.insert(PlaybackPosition(
+            episodeId = episodeId,
+            position = existing?.position ?: 0L,
+            lastPlayed = System.currentTimeMillis(),
+            completedAt = System.currentTimeMillis()
+        ))
     }
 
     suspend fun getPlaybackPosition(episodeId: String): PlaybackPosition? {

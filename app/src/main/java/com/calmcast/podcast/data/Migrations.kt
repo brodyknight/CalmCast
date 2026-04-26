@@ -97,4 +97,13 @@ object Migrations {
             )
         }
     }
+
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            // Add support for episode completion tracking
+            database.execSQL(
+                "ALTER TABLE playback_position ADD COLUMN completedAt INTEGER"
+            )
+        }
+    }
 }
